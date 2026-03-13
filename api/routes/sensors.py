@@ -1,6 +1,6 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 
 from infrastructure.models import Sensor, Child
 from infrastructure.database import get_db
@@ -22,8 +22,11 @@ async def register_sensor(data: SensorRegister, db: Session = Depends(get_db)):
 
 
 @router.get("/", response_model=List[SensorResponse])
-async def list_sensors(db: Session = Depends(get_db)):
-    return db.query(Sensor).all()
+async def list_sensors(child_id: Optional[int] = Query(None), db: Session = Depends(get_db)):
+    q = db.query(Sensor)
+    if child_id is not None:
+        q = q.filter(Sensor.child_id == child_id)
+    return q.all()
 
 
 @router.get("/{sensor_id}", response_model=SensorResponse)
