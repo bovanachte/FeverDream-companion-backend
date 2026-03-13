@@ -2,31 +2,21 @@ from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
 from typing import List
 
-from infrastructer.database.models import Child as ChildModel, get_db, SessionLocal
-from api.schemas.children import ChildResponse
+from infrastructure.models import Child
+from infrastructure.database import get_db
+from api.schemas import ChildResponse
 
-router = APIRouter()
-
-
-def get_db_session():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+router = APIRouter(prefix="/children", tags=["children"])
 
 
-@router.get("/children", response_model=List[ChildResponse])
-async def list_children(db: Session = Depends(get_db_session)):
-    """List all children"""
-    children = db.query(ChildModel).all()
-    return children
+@router.get("/", response_model=List[ChildResponse])
+async def list_children(db: Session = Depends(get_db)):
+    return db.query(Child).all()
 
 
-@router.get("/children/{child_id}", response_model=ChildResponse)
-async def get_child(child_id: int, db: Session = Depends(get_db_session)):
-    """Get a specific child"""
-    child = db.query(ChildModel).filter(ChildModel.id == child_id).first()
+@router.get("/{child_id}", response_model=ChildResponse)
+async def get_child(child_id: int, db: Session = Depends(get_db)):
+    child = db.query(Child).filter(Child.id == child_id).first()
     if not child:
         raise HTTPException(status_code=404, detail="Child not found")
     return child
