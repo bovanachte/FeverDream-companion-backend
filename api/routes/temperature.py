@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from infrastructure.models import TemperatureReading, Sensor, Child, Status, RangeStatus
 from infrastructure.database import get_db
 from api.schemas import TemperatureCreate, TemperatureReadingResponse
+from services.fcm_service import maybe_send_fever_alert
 
 router = APIRouter(prefix="/temperature", tags=["temperature"])
 
@@ -60,6 +61,10 @@ async def create_reading(reading: TemperatureCreate, db: Session = Depends(get_d
     db.add(row)
     db.commit()
     db.refresh(row)
+
+    child_obj = db.query(Child).filter(Child.id == reading.child_id).first()
+    maybe_send_fever_alert(db, reading.child_id, child_obj.name if child_obj else "", reading.value)
+
     return row
 
 
