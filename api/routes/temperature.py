@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException, Depends
@@ -36,7 +36,11 @@ async def create_reading(reading: TemperatureCreate, db: Session = Depends(get_d
     if not db.query(Child).filter(Child.id == reading.child_id).first():
         raise HTTPException(status_code=404, detail="Child not found")
     try:
-        recorded_at = datetime.fromisoformat(reading.recorded_at.replace("Z", "+00:00"))
+        recorded_at = (
+            datetime.fromisoformat(reading.recorded_at.replace("Z", "+00:00"))
+            .astimezone(timezone.utc)
+            .replace(tzinfo=None)  # store as naive UTC — avoids session-tz conversion on TIMESTAMP WITHOUT TIME ZONE
+        )
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid recorded_at format – use ISO-8601.")
     prev = (
