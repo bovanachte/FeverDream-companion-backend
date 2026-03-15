@@ -47,7 +47,7 @@ class Sensor(Base):
     name        = Column(String, nullable=False)
     hardware_id = Column(String, unique=True, nullable=False, index=True)
     child_id    = Column(Integer, ForeignKey("children.id"), nullable=True)
-    is_active   = Column(Boolean, nullable=False, default=True, server_default="true")
+    is_active   = Column(Boolean, nullable=False, default=False, server_default="false")
 
     child                = relationship("Child", back_populates="sensors")
     temperature_readings = relationship("TemperatureReading", back_populates="sensor")
